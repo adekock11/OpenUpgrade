@@ -121,9 +121,16 @@ def _fill_ir_server_object_lines_into_action_server(cr):
                 imf.id,
                 imf.name,
                 im.id,
-                CASE WHEN isol.evaluation_type = 'equation'
-                    THEN isol.value
-                    ELSE NULL
+                CASE
+                    WHEN isol.evaluation_type = 'equation' THEN isol.value
+                    -- Booleans are written from update_boolean_value in 17.0
+                    WHEN imf.ttype = 'boolean' THEN NULL
+                    -- Static values: 17.0 only reads 'value' (the id as text for
+                    -- many2one/many2many, the key for selections, the literal
+                    -- otherwise). resource_ref and selection_value are only used
+                    -- by the form onchanges, so leaving 'value' empty makes the
+                    -- migrated action blank the field.
+                    ELSE isol.value
                 END,
                 CASE WHEN imf.ttype in ('many2one', 'many2many')
                     THEN imf.relation || ',' || isol.value
